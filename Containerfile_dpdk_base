@@ -110,9 +110,14 @@ RUN find /opt/dpdk -name "dpdk-devbind.py" -exec cp {} /usr/local/bin/ \; || tru
     chmod +x /usr/local/bin/dpdk-devbind.py 2>/dev/null || true
 
 # Create default user (UID 1000) and set permissions
-RUN useradd -u 1000 -m -s /bin/bash default && \
-    echo "default:default" | chpasswd && \
-    echo "root:root" | chpasswd && \
+# Passwords are set as pre-computed SHA-512 crypt hashes with useradd/-p and
+# usermod -p instead of chpasswd: chpasswd goes through PAM (pam_chauthtok),
+# which fails with "Permission denied" during rootless podman builds.
+# Passwords are: default=default, root=root (regenerate with
+# `openssl passwd -6` if you change them).
+RUN useradd -u 1000 -m -s /bin/bash \
+        -p '$6$dpdkdefault$QsYDX9Rl99Xypau81yXUTaYcKCe0j2gfcLP/LkHYuYHfD0lgZnUcYavORQEXtRRX7SEadGmcL/w.h1yaePH2t/' default && \
+    usermod -p '$6$dpdkdroot$MQf.WIZJu97TcqdBZjuRJYEWOfKyYe33iB28Oebpjq9btXFQqMkYBxysL3Fbv.e5GBSPESKL15smzjCb3iKOg.' root && \
     chown -R default:default /opt/dpdk
 
 # Create application directory with proper structure and permissions
