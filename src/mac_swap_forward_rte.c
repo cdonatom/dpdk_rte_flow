@@ -24,7 +24,7 @@ static volatile bool force_quit = false;
 /* Signal handler for Ctrl+C and SIGTERM */
 static void signal_handler(int sig) {
     if (sig == SIGINT || sig == SIGTERM) {
-        printf("\nSignal %d received, preparing to exit...\n", sig);
+        RTE_LOG(INFO, USER1, "\nSignal %d received, preparing to exit...\n", sig);
         force_quit = true;
     }
 }
@@ -110,8 +110,8 @@ setup_rte_flow(uint16_t port_id)
     raw_mask.search = 0;
     raw_mask.offset = 0;
 
-    printf("RAW spec:  %s\n", (const char *)raw_spec.pattern);
-    printf("RAW mask:  %s\n", (const char *)raw_mask.pattern);
+    RTE_LOG(INFO, USER1, "RAW spec:  %s\n", (const char *)raw_spec.pattern);
+    RTE_LOG(INFO, USER1, "RAW mask:  %s\n", (const char *)raw_mask.pattern);
 
     memset(pattern, 0, sizeof(pattern));
     pattern[0].type = RTE_FLOW_ITEM_TYPE_RAW;
@@ -128,12 +128,12 @@ setup_rte_flow(uint16_t port_id)
     /* Create flow */
     flow = rte_flow_create(port_id, &attr, pattern, action, &error);
     if (!flow) {
-        printf("Failed to create flow: %s\n",
+        RTE_LOG(ERR, USER1, "Failed to create flow: %s\n",
             error.message ? error.message : "(no message)");
         return -1;
     }
 
-    printf("RAW flow installed: all packets redirected to queue %u\n", RX_QUEUE_ID);
+    RTE_LOG(INFO, USER1, "RAW flow installed: all packets redirected to queue %u\n", RX_QUEUE_ID);
     return 0;
 }
 
@@ -177,7 +177,7 @@ int main(int argc, char **argv)
 
     struct rte_ether_addr mac;
     rte_eth_macaddr_get(port_id, &mac);
-    printf("Port %u MAC: %02X:%02X:%02X:%02X:%02X:%02X\n",
+    RTE_LOG(INFO, USER1, "Port %u MAC: %02X:%02X:%02X:%02X:%02X:%02X\n",
            port_id,
            mac.addr_bytes[0], mac.addr_bytes[1], mac.addr_bytes[2],
            mac.addr_bytes[3], mac.addr_bytes[4], mac.addr_bytes[5]);
@@ -185,7 +185,7 @@ int main(int argc, char **argv)
     if (setup_rte_flow(port_id) < 0)
         rte_exit(EXIT_FAILURE, "Failed to setup RAW rte_flow\n");
 
-    /* Launch a single worker and master waits */ 
+    /* Launch a single worker and master waits */
     unsigned worker_lcore = rte_get_next_lcore(rte_lcore_id(), 1, 0);
     if (worker_lcore == RTE_MAX_LCORE)
         lcore_forward_mac_swap((void *)(uintptr_t)port_id);
